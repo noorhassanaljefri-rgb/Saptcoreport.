@@ -1598,6 +1598,11 @@ async function applyShared(){
     _sharedStamp=stamp; cacheLocal(buf,false,Date.parse(stamp)||Date.now()); return true;
   }catch(e){ console.error('shared',e); return false; }
 }
+/* تحديث الصفحة نفسها: إذا نُشرت نسخة جديدة من اللوحة تُعاد تحميلها تلقائيًا عند كل من فاتح الرابط */
+(()=>{ let base=null; const sig=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  async function chk(){ try{ const r=await fetch(location.pathname+'?_v='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const s=await sig(await r.text());
+    if(base===null) base=s; else if(s!==base && !window.__pendingUpload && !document.hidden) location.reload(); }catch(_){} }
+  chk(); setInterval(chk,120000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); })();
 /* تحديث تلقائي: كل دقيقة نتحقق إن كان هناك ملف أحدث على الخادم ونعيد رسم اللوحة */
 setInterval(async()=>{
   if(document.hidden) return;
