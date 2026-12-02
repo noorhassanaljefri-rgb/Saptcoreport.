@@ -1570,6 +1570,7 @@ async function applyEmbedded(){
   }catch(e){ console.error('embedded',e); }
   const cache=await kvGet('lastXlsx');
   const embTs=embeddedTs();             // نسخة محفوظة على الجهاز أقدم من البيانات المضمّنة لا تُعرض
+  if(cache&&cache.pending&&(await serverNewerThan(cache.ts))){ await markUploaded(); cache.pending=false; }   // الخادم عنده ملف أحدث → هو المعتمد
   if(cache&&cache.pending&&(cache.ts||0)>embTs){            // تحديث على هذا الجهاز لم يصل للخادم بعد → هو الأحدث
     try{ applyWorkbook(await readXlsx(cache.buf)); window.__lastXlsx=cache.buf; window.__pendingUpload=true; retryPending(); return; }catch(e){ console.error('cache',e); }
   }
@@ -1601,7 +1602,7 @@ async function applyShared(){
 setInterval(async()=>{
   if(document.hidden) return;
   loadServiceMedia();
-  if(window.__pendingUpload){ await retryPending(); return; }   // تحديث على هذا الجهاز لم يصل للخادم → نعيد رفعه حتى يصل للجميع
+  if(window.__pendingUpload){ const c=await kvGet('lastXlsx'); if(c&&(await serverNewerThan(c.ts))) await markUploaded(); else { await retryPending(); return; } }   // تحديث على هذا الجهاز لم يصل للخادم → نعيد رفعه حتى يصل للجميع
   if(await applyShared()){
     renderAllData();
     const a=document.querySelector('#navList .nav-item.active'); buildChartsForTab(a?a.dataset.tab:'overview');
@@ -1624,6 +1625,8 @@ async function pushSilently(name, buf){
   if(r.status===401){ try{ localStorage.removeItem('uploadPw'); }catch(_){} pw=getUploadPassword(true); if(!pw) throw new Error('لم تُدخل كلمة المرور'); r=await fetch(API_BASE+'/api/dashboard-data',{method:'POST',headers:{'x-upload-password':pw,'x-file-name':encodeURIComponent(name)},body:buf}); }
   if(!r.ok){ let m=''; try{ m=(await r.json()).error; }catch(_){} throw new Error(m||('فشل الرفع ('+r.status+')')); }
 }
+/* هل على الخادم ملف أحدث من النسخة المحلية؟ (تحديث من برنامج المزامنة أو جهاز آخر) */
+async function serverNewerThan(ts){ try{ const r=await fetch(API_BASE+'/api/dashboard-data?meta=1&_='+Date.now(),{cache:'no-store'}); if(!r.ok) return false; const j=await r.json(); return (Date.parse(j.updatedAt)||0) > (ts||0); }catch(_){ return false; } }
 async function retryPending(){
   try{ const c=await kvGet('lastXlsx'); if(c&&c.pending){ await pushSilently('dashboard.xlsx',c.buf); await markUploaded(); return true; } }catch(e){ console.error('retryPending',e); }
   return false;
