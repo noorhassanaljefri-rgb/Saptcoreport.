@@ -267,6 +267,14 @@
   .svc-sub h3 svg{width:18px; height:18px; color:var(--gold-600,#A5772F);}
   .svc-sub .line{flex:1; height:1px; background:var(--gray-200);}
   .svc-card{position:relative; background:var(--card); border:1px solid var(--gray-200); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; min-width:0;}
+  .svc-groups{display:grid; gap:16px;}
+  .svc-gtitle{padding:14px 18px 0; font-size:15px; font-weight:700; color:var(--navy-900,#0F2A43); line-height:1.6;}
+  .svc-gal{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:14px; background:#fff;}
+  .svc-gal.one{grid-template-columns:minmax(0,1fr);} .svc-gal.many{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));}
+  .svc-gi{position:relative; border-radius:12px; overflow:hidden; background:#EEF1F5; box-shadow:0 1px 2px rgba(15,42,67,.08);}
+  .svc-gal .svc-img{aspect-ratio:4/3;} .svc-gal.one .svc-img{aspect-ratio:16/9;}
+  .svc-gal .svc-img img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .4s ease;} .svc-gal .svc-img:hover img{transform:scale(1.03);}
+  .svc-gd{position:absolute; bottom:10px; inset-inline-start:10px; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; background:rgba(255,255,255,.92); color:var(--gray-700); font-size:12px; pointer-events:none;} .svc-gd svg{width:13px; height:13px; color:var(--gold-600,#A5772F);}
   .svc-feature{padding:14px; background:#fff;}
   .svc-feature .svc-img img{display:block; width:100%; height:auto; max-height:none; border-radius:8px;}
   .svc-thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-top:14px;}
@@ -346,7 +354,7 @@
     .ini-obj .ini-box{width:40px; height:40px;} .ini-obj b{font-size:14px;} .ini-obj small{font-size:11.5px;}
   }
   @media (max-width:560px){ .svc-head{flex-direction:column; align-items:stretch;} .svc-add{justify-content:center;} }
-  @media (max-width:560px){ .svc-videos{grid-template-columns:repeat(2,1fr); gap:10px;} .svc-thumbs{grid-template-columns:1fr 1fr; gap:10px;} .svc-feature{padding:8px;} }
+  @media (max-width:560px){ .svc-gal,.svc-gal.many{grid-template-columns:minmax(0,1fr); gap:10px; padding:10px;} .svc-videos{grid-template-columns:repeat(2,1fr); gap:10px;} .svc-thumbs{grid-template-columns:1fr 1fr; gap:10px;} .svc-feature{padding:8px;} }
   .cstat{margin:6px 0 12px;} .cstat .stat-mini .v{font-size:18px;} .cstat .stat-mini .l b{font-weight:600; color:var(--gray-700);}
 
   .gap-table{font-size:14px; border-collapse:separate; border-spacing:0;}
@@ -1941,15 +1949,16 @@ function renderServices(){
   // الصور: المرفوعة ثم صور الإكسل (مع تعليق الصف إن وجد)
   let photos = [
     ...up.filter(m=>/^image\//.test(m.type)).map(m=>({src:mediaUrl(m), id:m.id, cap:'', date:m.addedAt, name:m.name||''})),
-    ...SERVICES.flatMap(s=>s.images.map(src=>({src, cap:s.texts.map(t=>t.v).join(' — '), excel:true})))
+    ...SERVICES.flatMap((s,si)=>s.images.map(src=>({src, cap:s.texts.map(t=>t.v).join(' — '), excel:true, grp:si})))
   ];
   // صور تصميم المبادرة: نسخة الإكسل + أي صورة مرفوعة باسم المبادرة → تُعرض داخل البطاقة بدل تكرارها في المعرض
-  const iniSrcs = photos.filter(p=>p.excel || (INITIATIVE.match.test(p.name||'') && !INITIATIVE.eyeMatch.test(p.name||''))).map(p=>p.src);
+  const isIni = p => p.excel ? INITIATIVE.match.test(p.cap||'') : (INITIATIVE.match.test(p.name||'') && !INITIATIVE.eyeMatch.test(p.name||''));   // صور الإكسل تدخل بطاقة المبادرة فقط إذا تعليق صفها عن المبادرة
+  const iniSrcs = photos.filter(isIni).map(p=>p.src);
   const eyeP = photos.find(p=>!p.excel && INITIATIVE.eyeMatch.test(p.name||''));
   const slotPs = {}; for(const [k,re] of Object.entries(INITIATIVE.slotMatch)){ const f=photos.find(p=>!p.excel && p!==eyeP && re.test(p.name||'')); if(f) slotPs[k]=f; }
   const slotList = Object.values(slotPs);
   const iniIds = photos.filter(p=>!p.excel && (INITIATIVE.match.test(p.name||'') || p===eyeP || slotList.includes(p))).map(p=>p.id);
-  if(iniSrcs.length) photos = photos.filter(p=>!(p.excel || INITIATIVE.match.test(p.name||'') || p===eyeP || slotList.includes(p)));
+  if(iniSrcs.length) photos = photos.filter(p=>!(isIni(p) || p===eyeP || slotList.includes(p)));
   const videos = up.filter(m=>/^video\//.test(m.type));
   const notes = SERVICES.filter(s=>!s.images.length && s.texts.length);
   const del = id => id ? `<button type="button" class="svc-del" data-del="${esc(id)}" title="حذف" aria-label="حذف">${trash}</button>` : '';
@@ -1957,10 +1966,14 @@ function renderServices(){
   const imgBtn = (p,cls) => `<button type="button" class="svc-img" data-src="${p.src}" aria-label="تكبير الصورة"><img src="${p.src}" alt="${esc(p.cap||'صورة من الخدمات')}" ${cls||''}></button>`;
   let html = iniSrcs.length ? initiativeHTML() : '';
   if(photos.length){
-    const [first, ...rest] = photos;
+    // مجموعات: كل صف في ورقة «الخدمات» بتعليقه مجموعة، والصفوف المتتالية بدون تعليق تُجمع في بطاقة وحدة، والصور المرفوعة مجموعة
+    const groups = [];
+    photos.forEach(p=>{ const g=groups[groups.length-1], k=p.excel?'x':'u', cap=p.excel?(p.cap||''):'';
+      if(g && g.k===k && (k==='u' || g.grp===p.grp || (!cap && !g.cap))) { g.items.push(p); g.grp=p.grp; } else groups.push({k, cap, grp:p.grp, items:[p]}); });
+    const gi = p => `<div class="svc-gi">${del(p.id)}${imgBtn(p,'loading="lazy"')}${!p.excel&&p.date?`<span class="svc-gd">${IC_CAL}${fmtD(p.date)}</span>`:''}</div>`;
     html += `<section class="svc-sec"><div class="svc-sub"><h3>${IC_IMG}الصور</h3><span class="badge-count">${photos.length}</span><div class="line"></div></div>
-      <article class="svc-card">${del(first.id)}<div class="svc-feature">${imgBtn(first)}</div>${cap(first)}</article>
-      ${rest.length?`<div class="svc-thumbs">${rest.map(p=>`<article class="svc-card">${del(p.id)}${imgBtn(p,'loading="lazy"')}${cap(p)}</article>`).join('')}</div>`:''}
+      <div class="svc-groups">${groups.map(g=>`<article class="svc-card svc-gcard">${g.cap?`<div class="svc-gtitle">${esc(g.cap)}</div>`:''}
+        <div class="svc-gal ${g.items.length===1?'one':g.items.length>2?'many':''}">${g.items.map(gi).join('')}</div></article>`).join('')}</div>
     </section>`;
   }
   if(videos.length){
