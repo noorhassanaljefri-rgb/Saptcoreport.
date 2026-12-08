@@ -1188,8 +1188,20 @@ function applyWorkbook(book){
     let tc = null, tr = 0;
     for(let r=1;r<=6 && !tc;r++) for(const c of cols){ if(_norm(t.str(c+r)).includes('فروقاتالديزل')){ tc=c; tr=r; break; } }
     if(!tc) return;   // ملف بدون الجدول: يُخفى القسم
-    const hr = tr+1, out = [];
-    for(let i=cols.indexOf(tc);i<cols.length;i++){
+    const hr = tr+1, out = [], c0 = cols.indexOf(tc);
+    // الشكل الجديد: صفوف تحت عناوين «السنة | اجمالي المطالبات | حالة المطالبات» — سطر لكل سنة
+    let yc = null, ac = null, sc = null;
+    for(let i=c0;i<cols.length && i<c0+8;i++){ const h=_norm(t.str(cols[i]+hr)); if(!h) continue;
+      if(!yc && h.includes('السنة')) yc=cols[i]; else if(!ac && (h.includes('مطالب')||h.includes('مبلغ'))) ac=cols[i]; else if(!sc && (h.includes('حال')||h.includes('اجراء')||h.includes('إجراء'))) sc=cols[i]; }
+    if(yc && ac){
+      for(let r=hr+1;r<=hr+30;r++){
+        const y = t.str(yc+r), amt = t.num(ac+r); if(!y && amt==null) break; if(amt==null) continue;
+        out.push({label:'فروقات الديزل', year:String(y).trim(), amount:amt, action: sc ? t.str(sc+r) : '', actLabel:'الحالة'});
+      }
+      DIESEL = out; return;
+    }
+    // الشكل القديم: عمود لكل سنة بعنوان «اجمالي مبلغ 2025» وبجانبه «الاجراء»
+    for(let i=c0;i<cols.length;i++){
       const lab = t.str(cols[i]+hr); if(!lab) break;
       if(!_norm(lab).includes('مبلغ')) continue;
       const nx = cols[i+1], hasAct = nx && _norm(t.str(nx+hr)).includes('اجراء');
@@ -2012,7 +2024,7 @@ function renderDiesel(){
   document.getElementById('kpiDiesel').innerHTML = DIESEL.map(d=>kpiCardHTML({icon:'wallet',
     label: d.year ? `فروقات الديزل ${d.year}` : d.label,
     value: `${fmt(d.amount)} <span style="font-size:.5em;font-weight:600;color:var(--gray-500)">ريال</span>`,
-    sub: d.action ? `الإجراء: ${esc(d.action)}` : ''})).join('');
+    sub: d.action ? `${d.actLabel||'الإجراء'}: ${esc(d.action)}` : ''})).join('');
 }
 function renderLicenseCards(){
   document.getElementById('kpiLicenses').innerHTML = LICENSES.map(kpiCardHTML).join('');
