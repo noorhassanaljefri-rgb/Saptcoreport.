@@ -269,10 +269,10 @@
   .svc-card{position:relative; background:var(--card); border:1px solid var(--gray-200); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; min-width:0;}
   .svc-groups{display:grid; gap:16px;}
   .svc-gtitle{padding:14px 18px 0; font-size:15px; font-weight:700; color:var(--navy-900,#0F2A43); line-height:1.6;}
-  .svc-gal{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:14px; background:#fff;}
-  .svc-gal.one{grid-template-columns:minmax(0,1fr);} .svc-gal.many{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));}
+  .svc-gal{display:grid; grid-template-columns:minmax(0,1fr); gap:16px; padding:16px; background:#fff;}   /* صورة كبيرة بعرض البطاقة كاملًا */
+  .svc-gal.one,.svc-gal.many{grid-template-columns:minmax(0,1fr);}
   .svc-gi{position:relative; border-radius:12px; overflow:hidden; background:#EEF1F5; box-shadow:0 1px 2px rgba(15,42,67,.08);}
-  .svc-gal .svc-img{aspect-ratio:4/3;} .svc-gal.one .svc-img{aspect-ratio:16/9;}
+  .svc-gal .svc-img{aspect-ratio:auto;} .svc-gal .svc-img img{height:auto!important; max-height:82vh; object-fit:contain!important; background:#EEF1F5;}
   .svc-gal .svc-img img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .4s ease;} .svc-gal .svc-img:hover img{transform:scale(1.03);}
   .svc-gd{position:absolute; bottom:10px; inset-inline-start:10px; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; background:rgba(255,255,255,.92); color:var(--gray-700); font-size:12px; pointer-events:none;} .svc-gd svg{width:13px; height:13px; color:var(--gold-600,#A5772F);}
   .svc-feature{padding:14px; background:#fff;}
