@@ -363,6 +363,9 @@
   .gap-table .chg{display:inline-block; min-width:62px; padding:3px 8px; border-radius:20px; font-weight:700; font-size:13px;}
   .gap-table .chg.up{background:#FBEAE9; color:#B3261E;} .gap-table .chg.dn{background:#E4F6EE; color:#12805C;} .gap-table .chg.z{background:#F1F3F8; color:#667085;}
   .gap-table .pbar{width:100%; max-width:90px; height:5px; border-radius:3px; background:#E7EAF1; margin:5px auto 0; overflow:hidden;} .gap-table .pbar i{display:block; height:100%; border-radius:3px;}
+  .diesel-table{min-width:560px; font-size:14px;} .diesel-table td{padding:13px 16px; vertical-align:top;} .diesel-table th{padding:11px 16px; font-size:12.5px;}
+  .diesel-table td.num{font-weight:700; color:var(--navy-900); font-size:15px;} .diesel-table td.st{white-space:normal; line-height:1.6; max-width:520px;}
+  .diesel-table tr.total td{background:#EEF2F8; font-weight:800; border-top:2px solid var(--navy-900,#0F2A43); color:var(--navy-900);}
   .gap-table tr.total-row td{background:#EEF2F8 !important; font-weight:800; border-top:2px solid var(--navy-900,#0F2A43); font-size:14.5px;}
 
   #kpiViolations .kpi-value{font-size:19px; letter-spacing:-.2px; white-space:nowrap;}
@@ -585,7 +588,10 @@
       <section class="tab-panel" id="tab-abstracts">
         <div id="dieselSection" style="display:none">
           <div class="section-title"><h2>فروقات الديزل</h2><div class="line"></div></div>
-          <div class="kpi-grid" id="kpiDiesel"></div>
+          <div class="table-card"><div class="table-scroll"><table class="diesel-table">
+            <thead><tr><th>السنة</th><th class="num">إجمالي المطالبات (ريال)</th><th id="dieselActHead">حالة المطالبات</th></tr></thead>
+            <tbody id="dieselBody"></tbody>
+          </table></div></div>
         </div>
         <div class="section-title"><h2>مراحل المستخلصات</h2><div class="line"></div></div>
         <div class="table-card">
@@ -2020,11 +2026,12 @@ function openSvcImage(src){
 }
 function renderDiesel(){
   const sec = document.getElementById('dieselSection'); if(!sec) return;
-  sec.style.display = DIESEL.length ? '' : 'none';
-  document.getElementById('kpiDiesel').innerHTML = DIESEL.map(d=>kpiCardHTML({icon:'wallet',
-    label: d.year ? `فروقات الديزل ${d.year}` : d.label,
-    value: `${fmt(d.amount)} <span style="font-size:.5em;font-weight:600;color:var(--gray-500)">ريال</span>`,
-    sub: d.action ? `${d.actLabel||'الإجراء'}: ${esc(d.action)}` : ''})).join('');
+  sec.style.display = DIESEL.length ? '' : 'none'; if(!DIESEL.length) return;
+  const f2 = v => Number(v).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const tot = DIESEL.reduce((a,d)=>a+(+d.amount||0),0);
+  document.getElementById('dieselActHead').textContent = DIESEL[0].actLabel ? 'حالة المطالبات' : 'الإجراء';
+  document.getElementById('dieselBody').innerHTML = DIESEL.map(d=>`<tr><td><b>${esc(d.year||d.label)}</b></td><td class="num">${f2(d.amount)}</td><td class="st">${esc(d.action||'—')}</td></tr>`).join('')
+    + (DIESEL.length>1 ? `<tr class="total"><td>الإجمالي</td><td class="num">${f2(tot)}</td><td></td></tr>` : '');
 }
 function renderLicenseCards(){
   document.getElementById('kpiLicenses').innerHTML = LICENSES.map(kpiCardHTML).join('');
