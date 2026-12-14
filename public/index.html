@@ -249,7 +249,19 @@
   .save-share{margin-top:6px; font-family:inherit; font-size:12.5px; font-weight:600; padding:6px 12px; border:0; border-radius:8px; background:var(--navy-800); color:#fff; cursor:pointer;}
   .upd-msg .warn{color:var(--gold-700,#8a6420);}
   /* مؤشر المزامنة */
-  .sync-dock{position:fixed; bottom:16px; left:16px; z-index:60;}
+  .sync-dock{position:relative; padding:0 22px 14px; margin-top:-12px;}
+  .sidebar .sync-pill{height:auto; padding:0; border:none; background:none; box-shadow:none; border-radius:0; color:rgba(255,255,255,.5); font-size:10.5px; font-weight:500; gap:6px;}
+  .sidebar .sync-pill:hover{color:rgba(255,255,255,.8);}
+  .sidebar .sync-pill .sp-src{color:rgba(255,255,255,.4);}
+  .sidebar .sync-dot{width:6px; height:6px;}
+  .sidebar .sync-pill.ok .sync-dot, .sidebar .sync-pill.warn .sync-dot, .sidebar .sync-pill.err .sync-dot{box-shadow:none;}
+  .sidebar .sync-panel{position:fixed; bottom:16px; left:auto; right:278px; color:var(--navy-900,#0F2A43); text-align:right;}
+  .sidebar .sync-panel b{color:var(--navy-900,#0F2A43);}
+  @media (max-width: 860px){
+    .sidebar .sync-dock{position:fixed; bottom:10px; left:10px; padding:0; margin:0; z-index:60;}
+    .sidebar .sync-pill{background:#fff; color:var(--navy-900,#0F2A43); padding:4px 8px; border-radius:8px; box-shadow:0 2px 8px rgba(15,42,67,.15);}
+    .sidebar .sync-panel{position:absolute; right:auto; left:0; bottom:calc(100% + 8px);}
+  }
   .sync-pill{display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:10px; border:1px solid var(--gray-200,#E4E7EC); background:#fff; color:var(--navy-900,#0F2A43); font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; box-shadow:0 4px 14px rgba(15,42,67,.16);}
   .sync-pill:hover{border-color:var(--navy-600,#2C5C88);}
   .sync-dot{width:9px; height:9px; border-radius:50%; background:#98A2B3; flex-shrink:0;}
@@ -443,6 +455,12 @@
       <div><b>الفترة المرجعية:</b> <span id="bPeriod">6 – 12 أكتوبر 2026</span></div>
       <div><b>دورية التحديث:</b> أسبوعية</div>
     </div>
+    <div id="syncDock" class="sync-dock">
+      <div id="syncPanel" class="sync-panel" role="dialog" aria-label="حالة المزامنة"></div>
+      <button id="syncPill" class="sync-pill busy" type="button" aria-haspopup="dialog" aria-expanded="false" title="حالة المزامنة — اضغط للتفاصيل">
+        <span class="sync-dot"></span><span class="sp-txt">جارٍ التحقق…</span>
+      </button>
+    </div>
   </aside>
 
   <!-- ================= MAIN ================= -->
@@ -466,12 +484,6 @@
       </div>
     </header>
 
-    <div id="syncDock" class="sync-dock">
-      <div id="syncPanel" class="sync-panel" role="dialog" aria-label="حالة المزامنة"></div>
-      <button id="syncPill" class="sync-pill busy" type="button" aria-haspopup="dialog" aria-expanded="false" title="حالة المزامنة — اضغط للتفاصيل">
-        <span class="sync-dot"></span><span class="sp-txt">جارٍ التحقق…</span>
-      </button>
-    </div>
     <div id="monthlyWrap"><iframe id="monthlyFrame" title="التقرير الشهري"></iframe></div>
 
     <main class="content">
@@ -1839,10 +1851,10 @@ const SYNC={
     const errs=s? Object.values(s.errors||{}) : [];
     const pending=s && s.onedrive && ((s.onedrive.weekly&&s.onedrive.weekly.pendingPush)||(s.onedrive.monthly&&s.onedrive.monthly.pendingPush));
     let cls='ok', txt;
-    if(this.reachable===false){ cls='err'; txt='تعذّر الاتصال بخادم المزامنة'; }
+    if(this.reachable===false){ cls='err'; txt='غير متصل بالخادم'; }
     else if(!s){ cls='busy'; txt='جارٍ التحقق…'; }
     else { if(errs.length) cls='warn'; else if(pending) cls='warn';
-      txt = cur ? 'محدّث · '+fmtSyncTime(cur.updatedAt)+' <span class="sp-src">· '+esc(srcName(cur.source))+'</span>' : 'لا توجد بيانات على الخادم بعد'; }
+      txt = cur ? 'آخر تحديث: '+fmtSyncTime(cur.updatedAt) : 'لم يُرفع ملف بعد'; }
     if(this.busy) cls+=' busy';
     pill.className='sync-pill '+cls; pill.querySelector('.sp-txt').innerHTML=txt;
     if(!panel.classList.contains('show')) return;
